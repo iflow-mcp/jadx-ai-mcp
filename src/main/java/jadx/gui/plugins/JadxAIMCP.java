@@ -42,22 +42,28 @@ import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import jadx.gui.plugins.JadxAIMCPOptionHelper;
+
 public class JadxAIMCP implements JadxPlugin {
     private MainWindow mainWindow;
     private Javalin app;
     private static final Logger logger = LoggerFactory.getLogger(JadxAIMCP.class);
     public static final String PLUGIN_ID = "jadx-ai-mcp";
+    private JadxAIMCPOptionHelper jadxAIMCPOptionHelper;
+    private int port;
 
     @Override
     public void init(JadxPluginContext context) {
         // first check for GUI context, if not then exit gracefully
         if (context.getGuiContext() == null) {
-            logger.error("JADX-AI-MCP Plugin: Running in non-GUI mode, plugin features disabled.");
             return;
         }
 
         try {
             // now safe to use GUI context
+            this.jadxAIMCPOptionHelper = new JadxAIMCPOptionHelper();
+            context.registerOptions(jadxAIMCPOptionHelper);
+            this.port = Integer.parseInt(jadxAIMCPOptionHelper.getPort());
             this.mainWindow = (MainWindow) context.getGuiContext().getMainFrame();
             if (this.mainWindow == null) {
                 logger.error("JADX-AI-MCP Plugin: Main windows is null. JADX AI MCP will not start.");
@@ -65,7 +71,7 @@ public class JadxAIMCP implements JadxPlugin {
             }
 
             logger.info("JADX AI MCP Plugin: Starting HTTP Server...");
-            this.start(mainWindow);
+            this.start(mainWindow, port);
         } catch (Exception e) {
             logger.error("JADX AI MCP Plugin: Initialization error: " + e.getStackTrace());
         }
@@ -86,10 +92,14 @@ public class JadxAIMCP implements JadxPlugin {
         // empty constructor
     }
 
-    public void start(MainWindow mainWindow) {
+    public void start(MainWindow mainWindow, int port) {
         try {
-            app = Javalin.create().start(8650);
-
+            try {
+                app = Javalin.create().start(port);
+            } catch (Exception e) {
+                logger.error("Error starting server on port:" + port + " Falling back to default port 8650.");
+                app = Javalin.create().start(8650);
+            }
             // Setup routes
             app.get("/current-class", this::handleCurrentClass);
             app.get("/all-classes", this::handleAllClasses);
@@ -113,7 +123,7 @@ public class JadxAIMCP implements JadxPlugin {
 
 
             logger.info("// -------------------- JADX AI MCP PLUGIN -------------------- //\n - By Jafar Pathan (https://github.com/zinja-coder)\n - To Report Issues : https://github.com/zinja-coder/jadx-ai-mcp\n\n");
-            logger.info("JADX AI MCP Plugin HTTP Serve Started at http://127.0.0.1:8650/");
+            logger.info("JADX AI MCP Plugin HTTP Serve Started at http://127.0.0.1:"+port+"/");
         } catch (Exception e) {
             logger.error("JADX-AI-MCP Plugin Error: Could not start HTTP Server on. Exception: " + e.getStackTrace());
         }
