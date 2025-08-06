@@ -7,7 +7,7 @@ package jadx.gui.plugins;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
-
+import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.api.JavaField;
 import jadx.api.JavaMethod;
@@ -43,6 +43,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class JadxAIMCP implements JadxPlugin {
+    private boolean isHeadlessMode = false;
+    //private JadxWrapper wrapper;
+    private JadxDecompiler decompiler;
+    private JadxPluginContext context;
     private MainWindow mainWindow;
     private Javalin app;
     private static final Logger logger = LoggerFactory.getLogger(JadxAIMCP.class);
@@ -50,22 +54,25 @@ public class JadxAIMCP implements JadxPlugin {
 
     @Override
     public void init(JadxPluginContext context) {
-        // first check for GUI context, if not then exit gracefully
-        if (context.getGuiContext() == null) {
-            logger.error("JADX-AI-MCP Plugin: Running in non-GUI mode, plugin features disabled.");
-            return;
-        }
-
         try {
-            // now safe to use GUI context
-            this.mainWindow = (MainWindow) context.getGuiContext().getMainFrame();
-            if (this.mainWindow == null) {
-                logger.error("JADX-AI-MCP Plugin: Main windows is null. JADX AI MCP will not start.");
-                return;
+            // first check for GUI context, if not then initialize for headless mode
+            if (context.getGuiContext() == null) {
+                isHeadlessMode = true;
+                logger.info("JADX-AI-MCP Plugin: Running in Headless mode.");
+                //logger.error("JADX-AI-MCP Plugin: Running in non-GUI mode, plugin features disabled.");
+                //return;
+                this.start();
+            } else {
+                // Initialize for GUI Mode
+                this.mainWindow = (MainWindow) context.getGuiContext().getMainFrame();
+                if (this.mainWindow == null) {
+                    isHeadlessMode = true;
+                    logger.error("JADX-AI-MCP Plugin: Main windows is null. JADX AI MCP will not start. Starting in Headless mode.");
+                    //return;
+                }
+                logger.info("JADX AI MCP Plugin: Starting HTTP Server...");
+                this.start();
             }
-
-            logger.info("JADX AI MCP Plugin: Starting HTTP Server...");
-            this.start(mainWindow);
         } catch (Exception e) {
             logger.error("JADX AI MCP Plugin: Initialization error: " + e.getStackTrace());
         }
@@ -86,7 +93,7 @@ public class JadxAIMCP implements JadxPlugin {
         // empty constructor
     }
 
-    public void start(MainWindow mainWindow) {
+    public void start() {
         try {
             app = Javalin.create().start(8650);
 
