@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iflow-mcp-jadx-ai-mcp"
+version = "1.0.0"
+description = "MCP server for JADX AI - Android APK analysis with LLMs"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "iflow-mcp", email = "info@iflow-mcp.org"}
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "httpx",
+    "fastmcp",
+]
+
+[project.scripts]
+jadx-ai-mcp = "jadx_ai_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/iflow-mcp/jadx-ai-mcp"
+Repository = "https://github.com/iflow-mcp/jadx-ai-mcp"
+Issues = "https://github.com/iflow-mcp/jadx-ai-mcp/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["jadx_ai_mcp*"]
+
+[tool.setuptools.package-data]
+jadx_ai_mcp = ["*.py"]
